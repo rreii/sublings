@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubLings — Interactive Video Language Studio</title>
+
+  <!-- Google Fonts: Gaegu (headings & subtitles) & Montserrat (UI & tables) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            gaegu: ['"Gaegu"', 'cursive'],
+            sans: ['"Montserrat"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF9FC',
+            blush: '#FFF0F6',
+            pastelpink: '#F9C6D9',
+            pinkborder: '#F2B5CD',
+            roseaccent: '#D85A8A',
+            lavenderbg: '#F4EEFF',
+            pastelpurple: '#D7C4FA',
+            purpleborder: '#C3AAF5',
+            plumaccent: '#5B3E8C',
+            mintbg: '#ECFBF2',
+            pastelgreen: '#B8EAD0',
+            sageaccent: '#2E8B63',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF9FC;
+      color: #463263;
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    .subtitle-backdrop {
+      background: linear-gradient(to top, rgba(46, 26, 71, 0.90) 0%, rgba(46, 26, 71, 0.55) 60%, rgba(46, 26, 71, 0) 100%);
+    }
+
+    .word-token {
+      display: inline-block;
+      padding: 0.1rem 0.35rem;
+      margin: 0.1rem 0.15rem;
+      border-radius: 0.65rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      border: 1.5px solid transparent;
+    }
+
+    .word-token:hover {
+      background-color: rgba(249, 198, 217, 0.92);
+      color: #463263;
+      border-color: #FFF;
+      transform: translateY(-1px);
+    }
+
+    .word-token-active {
+      background-color: #B8EAD0 !important;
+      color: #1F5B42 !important;
+      border-color: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(46, 139, 99, 0.35);
+    }
+
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF0F6;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D7C4FA;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C3AAF5;
+    }
+
+    /* Flashcard 3D flip effect */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s ease;
+      transform-style: preserve-3d;
+    }
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Custom range slider */
+    input[type='range'].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      background: #E7D9FD;
+      outline: none;
+    }
+    input[type='range'].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #D85A8A;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 5px rgba(216, 90, 138, 0.4);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-pastelpurple/70 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pastelpink via-pastelpurple to-pastelgreen flex items-center justify-center shadow-sm border border-white">
+          <span class="font-gaegu text-2xl font-bold text-plumaccent leading-none">S</span>
+        </div>
+        <div>
+          <h1 class="font-gaegu text-3xl font-bold text-plumaccent leading-none tracking-tight">SubLings</h1>
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-roseaccent/90">Video Language Studio</p>
+        </div>
+      </div>
+
+      <!-- Media Source Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-2xl bg-mintbg hover:bg-pastelgreen/60 border border-pastelgreen text-sageaccent transition-colors shrink-0">
+          <i class="fa-solid fa-upload"></i>
+          <span>Upload Video</span>
+          <input id="local-file-input" type="file" accept="video/*,audio/*" class="hidden" onchange="handleLocalVideoUpload(event)" />
+        </label>
+
+        <button onclick="openTranscriptModal()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-2xl bg-lavenderbg hover:bg-pastelpurple/50 border border-purpleborder text-plumaccent transition-colors shrink-0">
+          <i class="fa-solid fa-file-lines"></i>
+          <span class="hidden sm:inline">SRT / Transcript</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-2xl bg-white hover:bg-blush border border-pinkborder text-plumaccent transition-colors shrink-0" title="Gemini API Key Settings">
+          <i class="fa-solid fa-gear text-roseaccent"></i>
+          <span class="hidden sm:inline">API Key</span>
+          <span id="api-key-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white shadow-sm"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: Video Stage, Controls, Auto-Subtitle Toolbar & Transcript -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Demo Presets & YouTube URL Bar -->
+      <div class="bg-white border-2 border-pinkborder/70 rounded-3xl p-3.5 shadow-sm flex flex-col gap-3">
+        <!-- Demo Language Switcher (NO Spanish) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-plumaccent/70 mr-1">Demos:</span>
+          <button id="demo-btn-ko" onclick="loadDemo('ko')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+            🇰🇷 Korean (서울 카페)
+          </button>
+          <button id="demo-btn-fr" onclick="loadDemo('fr')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+            🇫🇷 French
+          </button>
+          <button id="demo-btn-ja" onclick="loadDemo('ja')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+            🇯🇵 Japanese
+          </button>
+          <button id="demo-btn-de" onclick="loadDemo('de')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+            🇩🇪 German
+          </button>
+        </div>
+
+        <!-- YouTube URL Input -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i class="fa-brands fa-youtube text-roseaccent absolute left-3 top-1/2 -translate-y-1/2 text-sm"></i>
+            <input
+              id="youtube-url-input"
+              type="url"
+              placeholder="Paste a YouTube link (e.g. https://youtu.be/...)"
+              class="w-full bg-blush/70 border border-pinkborder rounded-2xl pl-9 pr-3 py-2 text-xs font-medium text-plumaccent placeholder-plumaccent/45 focus:outline-none focus:border-roseaccent"
+            />
+          </div>
+          <button onclick="loadYouTubeFromInput()" class="px-4 py-2 rounded-2xl bg-plumaccent hover:bg-roseaccent text-white text-xs font-bold transition-colors shadow-sm shrink-0">
+            Load URL
+          </button>
+        </div>
+      </div>
+
+      <!-- Video & Interactive Subtitle Stage -->
+      <div class="relative w-full aspect-video rounded-3xl overflow-hidden border-2 border-purpleborder bg-[#2E1A47] shadow-md">
+        <!-- 1. Local Video Element -->
+        <video id="local-video" class="hidden w-full h-full object-contain bg-black" playsinline></video>
+
+        <!-- 2. YouTube Embed Iframe -->
+        <iframe
+          id="youtube-iframe"
+          class="hidden w-full h-full bg-black"
+          src=""
+          title="YouTube video player"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+
+        <!-- 3. Demo Interactive Stage -->
+        <div id="demo-stage" class="w-full h-full flex flex-col items-center justify-center relative bg-gradient-to-br from-[#FFF0F6] via-[#F4EEFF] to-[#ECFBF2] p-6 text-center">
+          <div id="demo-badge" class="relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 border border-pinkborder shadow-sm font-gaegu text-lg font-bold text-roseaccent mb-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sageaccent animate-pulse"></span>
+            <span id="demo-title-text">Seoul Café Dialogue (서울 카페)</span>
+          </div>
+          <div id="demo-visual-icon" class="relative z-10 text-6xl sm:text-7xl mb-2 drop-shadow-sm select-none">🧋</div>
+          <p class="relative z-10 text-xs font-medium text-plumaccent/80 max-w-md leading-relaxed">
+            Press <strong class="text-roseaccent">Play</strong> below, click any individual word in the subtitle overlay, or tap <strong class="text-plumaccent">Break down sentence</strong> to inspect stems, particles &amp; grammar!
+          </p>
+        </div>
+
+        <!-- Live Clickable Subtitle Overlay -->
+        <div id="subtitle-overlay" class="subtitle-backdrop absolute bottom-0 inset-x-0 px-4 sm:px-6 pt-12 pb-3.5 flex flex-col items-center text-center pointer-events-none z-20">
+          <div id="overlay-target-text" class="pointer-events-auto font-gaegu text-2xl sm:text-3xl font-bold tracking-wide text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)] leading-snug max-w-2xl">
+            <!-- Clickable word tokens rendered here -->
+          </div>
+          <div id="overlay-romanization-text" class="pointer-events-auto mt-1 text-[11px] sm:text-xs font-medium text-pastelpink bg-black/45 px-2.5 py-0.5 rounded-full backdrop-blur-sm max-w-xl">
+            <!-- Romanization rendered here -->
+          </div>
+          <div id="overlay-translation-text" class="pointer-events-auto mt-1.5 text-xs sm:text-sm font-semibold text-white bg-sageaccent/90 px-3.5 py-0.5 rounded-full border border-pastelgreen/50 backdrop-blur-sm max-w-xl shadow-sm">
+            <!-- English translation rendered here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Generate Subtitles Toolbar (Shown for Local Uploads & YouTube) -->
+      <div id="auto-sub-toolbar" class="hidden bg-white border-2 border-pastelpurple rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-2xl bg-pastelpink/40 text-roseaccent flex items-center justify-center text-sm shrink-0">
+              <i class="fa-solid fa-closed-captioning"></i>
+            </span>
+            <div>
+              <h3 class="font-gaegu text-xl font-bold text-plumaccent leading-none">No Subtitles Yet? Generate Them!</h3>
+              <p id="auto-sub-status" class="text-[11px] text-plumaccent/70 font-medium mt-0.5">Choose AI audio transcription or live browser listening.</p>
+            </div>
+          </div>
+          <select id="auto-sub-lang" class="bg-blush border border-pinkborder rounded-xl px-2.5 py-1.5 text-xs font-semibold text-plumaccent focus:outline-none focus:border-roseaccent">
+            <option value="Korean">Korean (한국어)</option>
+            <option value="French">French (Français)</option>
+            <option value="Japanese">Japanese (日本語)</option>
+            <option value="German">German (Deutsch)</option>
+          </select>
+        </div>
+
+        <!-- Local Upload Controls -->
+        <div id="local-gen-controls" class="flex flex-wrap items-center gap-2">
+          <button id="ai-transcribe-btn" onclick="transcribeLocalMediaWithGemini()" class="flex-1 min-w-[190px] py-2.5 px-4 rounded-2xl bg-roseaccent hover:bg-plumaccent text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Transcribe Audio (Gemini)
+          </button>
+          <button id="live-listen-btn" onclick="toggleLiveSpeechCaptioning()" class="flex-1 min-w-[190px] py-2.5 px-4 rounded-2xl bg-mintbg hover:bg-pastelgreen/75 border border-pastelgreen text-sageaccent text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+            <i class="fa-solid fa-microphone"></i> <span id="live-listen-label">Live Listen &amp; Sub</span>
+          </button>
+        </div>
+
+        <!-- YouTube Helper Note -->
+        <div id="youtube-gen-note" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-lavenderbg border border-purpleborder text-[11px] text-plumaccent">
+          <p class="leading-relaxed">
+            <i class="fa-brands fa-youtube text-roseaccent mr-1"></i>
+            Browsers block extracting raw audio directly from YouTube iframes. Copy the transcript (under the video's <em>...more → Show transcript</em>) and paste it here to turn it into clickable subtitles!
+          </p>
+          <button onclick="openTranscriptModal()" class="shrink-0 px-3.5 py-2 rounded-xl bg-plumaccent hover:bg-roseaccent text-white font-bold text-xs transition-colors">
+            Paste Transcript
+          </button>
+        </div>
+      </div>
+
+      <!-- Playback & Subtitle Control Bar -->
+      <div class="bg-white border-2 border-pastelpurple/80 rounded-3xl p-3.5 shadow-sm flex flex-col gap-3">
+        <!-- Scrubber Row -->
+        <div class="flex items-center gap-3">
+          <span id="time-current" class="text-[11px] font-bold text-plumaccent w-10 text-right tabular-nums">0:00</span>
+          <input id="timeline-scrubber" type="range" min="0" max="24" step="0.1" value="0" oninput="handleScrub(this.value)" class="scrubber flex-1" />
+          <span id="time-duration" class="text-[11px] font-bold text-plumaccent/60 w-10 tabular-nums">0:24</span>
+        </div>
+
+        <!-- Buttons Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="play-pause-btn" onclick="togglePlayPause()" class="w-10 h-10 rounded-2xl bg-roseaccent hover:bg-plumaccent text-white flex items-center justify-center shadow-sm transition-colors" title="Play / Pause">
+              <i id="play-pause-icon" class="fa-solid fa-play"></i>
+            </button>
+            <button onclick="jumpSegment(-1)" class="w-9 h-9 rounded-2xl bg-blush hover:bg-pastelpink/50 border border-pinkborder text-plumaccent flex items-center justify-center text-xs transition-colors" title="Previous Line">
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+            <button onclick="jumpSegment(1)" class="w-9 h-9 rounded-2xl bg-blush hover:bg-pastelpink/50 border border-pinkborder text-plumaccent flex items-center justify-center text-xs transition-colors" title="Next Line">
+              <i class="fa-solid fa-forward-step"></i>
+            </button>
+            <select id="speed-select" onchange="changePlaybackSpeed(this.value)" class="bg-lavenderbg border border-purpleborder rounded-xl px-2.5 py-2 text-xs font-bold text-plumaccent focus:outline-none">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+            </select>
+          </div>
+
+          <button onclick="breakdownCurrentSentence()" class="px-4 py-2 rounded-2xl bg-mintbg hover:bg-pastelgreen/80 border border-pastelgreen text-sageaccent text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors">
+            <i class="fa-solid fa-layer-group"></i> Break down sentence
+          </button>
+        </div>
+      </div>
+
+      <!-- Synchronized Clickable Transcript List -->
+      <div class="bg-white border-2 border-pinkborder/70 rounded-3xl shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-blush/70 border-b border-pinkborder/60 flex items-center justify-between">
+          <h2 class="font-gaegu text-2xl font-bold text-plumaccent leading-none flex items-center gap-2">
+            <i class="fa-solid fa-comments text-roseaccent text-base"></i>
+            Interactive Transcript
+          </h2>
+          <span id="transcript-count-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-pinkborder text-plumaccent">0 lines</span>
+        </div>
+        <div id="transcript-list" class="max-h-72 overflow-y-auto p-3 space-y-2">
+          <!-- Subtitle rows rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Breakdown Inspector & Vocab Vault -->
+    <aside class="lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-20">
+      <div class="bg-white border-2 border-purpleborder rounded-3xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Right Column Tabs -->
+        <div class="grid grid-cols-2 bg-lavenderbg/70 p-1.5 border-b border-purpleborder/60 gap-1.5">
+          <button id="tab-btn-breakdown" onclick="switchRightTab('breakdown')" class="py-2 rounded-2xl text-xs font-bold transition-all bg-white text-plumaccent shadow-sm">
+            <i class="fa-solid fa-magnifying-glass-chart text-roseaccent mr-1"></i> Breakdown
+          </button>
+          <button id="tab-btn-vault" onclick="switchRightTab('vault')" class="py-2 rounded-2xl text-xs font-bold transition-all text-plumaccent/70 hover:text-plumaccent">
+            <i class="fa-solid fa-bookmark text-sageaccent mr-1"></i> Vocab Vault
+            <span id="vault-count-pill" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-pastelgreen/60 text-sageaccent">0</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: LINGUISTIC BREAKDOWN -->
+        <div id="panel-breakdown" class="p-4 max-h-[calc(100vh-12rem)] overflow-y-auto space-y-4">
+          <div id="breakdown-content" class="text-center py-10 px-4">
+            <div class="text-5xl mb-3">✨</div>
+            <h3 class="font-gaegu text-2xl font-bold text-plumaccent">Click any word or sentence!</h3>
+            <p class="text-xs text-plumaccent/70 mt-1.5 leading-relaxed">
+              Tap a word on the video subtitle overlay or in the transcript to see its meaning, romanization, root/stem, particles, conjugation table, and example sentence.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 2: VOCAB VAULT -->
+        <div id="panel-vault" class="hidden p-4 max-h-[calc(100vh-12rem)] overflow-y-auto space-y-3">
+          <!-- Consolidation Action Buttons -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="toggleFlashcardMode()" id="flashcard-mode-btn" class="flex-1 min-w-[120px] py-2 px-3 rounded-2xl bg-lavenderbg hover:bg-pastelpurple/60 border border-purpleborder text-plumaccent text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+              <i class="fa-solid fa-clone"></i> Flashcards
+            </button>
+            <button onclick="copyStudyNotes()" class="py-2 px-3 rounded-2xl bg-blush hover:bg-pastelpink/60 border border-pinkborder text-roseaccent text-xs font-bold flex items-center gap-1.5 transition-colors" title="Copy formatted study notes">
+              <i class="fa-solid fa-copy"></i> Notes
+            </button>
+            <button onclick="exportVocabCsv()" class="py-2 px-3 rounded-2xl bg-mintbg hover:bg-pastelgreen/80 border border-pastelgreen text-sageaccent text-xs font-bold flex items-center gap-1.5 transition-colors" title="Download sublings-vocab.csv">
+              <i class="fa-solid fa-file-csv"></i> CSV
+            </button>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="space-y-2">
+            <input
+              id="vault-search"
+              type="text"
+              oninput="renderVocabList()"
+              placeholder="Search saved words or meanings..."
+              class="w-full bg-blush/60 border border-pinkborder rounded-2xl px-3.5 py-2 text-xs font-medium text-plumaccent placeholder-plumaccent/45 focus:outline-none focus:border-roseaccent"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="vault-filter-lang" onchange="renderVocabList()" class="bg-white border border-purpleborder rounded-xl px-2.5 py-1.5 text-xs font-semibold text-plumaccent focus:outline-none">
+                <option value="All">All Languages</option>
+                <option value="Korean">Korean</option>
+                <option value="French">French</option>
+                <option value="Japanese">Japanese</option>
+                <option value="German">German</option>
+              </select>
+              <select id="vault-filter-mastery" onchange="renderVocabList()" class="bg-white border border-purpleborder rounded-xl px-2.5 py-1.5 text-xs font-semibold text-plumaccent focus:outline-none">
+                <option value="All">All Mastery</option>
+                <option value="Learning">Learning</option>
+                <option value="Reviewing">Reviewing</option>
+                <option value="Mastered">Mastered</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Flashcard Review Mode Container -->
+          <div id="flashcard-container" class="hidden space-y-3 pt-1">
+            <div class="perspective-1000 w-full h-56 cursor-pointer" onclick="flipFlashcard()">
+              <div id="flashcard-inner" class="flashcard-inner">
+                <!-- Front -->
+                <div class="flashcard-face bg-gradient-to-br from-blush to-lavenderbg border-2 border-purpleborder rounded-3xl p-5 flex flex-col items-center justify-center text-center shadow-sm">
+                  <span id="fc-lang" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-roseaccent border border-pinkborder mb-3">Korean</span>
+                  <div id="fc-word" class="font-gaegu text-4xl font-bold text-plumaccent">아메리카노</div>
+                  <p class="text-[11px] font-medium text-plumaccent/60 mt-3">Tap card to reveal meaning</p>
+                </div>
+                <!-- Back -->
+                <div class="flashcard-face flashcard-back bg-gradient-to-br from-mintbg to-white border-2 border-pastelgreen rounded-3xl p-5 flex flex-col items-center justify-center text-center shadow-sm">
+                  <div id="fc-meaning" class="text-base font-bold text-sageaccent">Americano (coffee)</div>
+                  <div id="fc-pronunciation" class="text-xs font-semibold text-plumaccent/80 mt-1">amerikano</div>
+                  <div id="fc-notes" class="text-[11px] text-plumaccent/70 mt-2.5 leading-relaxed line-clamp-3"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="prevFlashcard()" class="px-3.5 py-2 rounded-2xl bg-blush border border-pinkborder text-xs font-bold text-plumaccent hover:bg-pastelpink/40">
+                <i class="fa-solid fa-chevron-left mr-1"></i> Prev
+              </button>
+              <span id="fc-counter" class="text-xs font-bold text-plumaccent/70">1 / 1</span>
+              <button onclick="nextFlashcard()" class="px-3.5 py-2 rounded-2xl bg-blush border border-pinkborder text-xs font-bold text-plumaccent hover:bg-pastelpink/40">
+                Next <i class="fa-solid fa-chevron-right ml-1"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Saved Vocabulary List -->
+          <div id="vocab-list" class="space-y-2.5">
+            <!-- Vocab cards rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Paste Transcript / SRT / VTT Import Modal -->
+  <div id="transcript-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-plumaccent/40 backdrop-blur-sm p-4">
+    <div class="bg-white border-2 border-purpleborder rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-purpleborder/70 bg-lavenderbg/60 flex items-center justify-between">
+        <div>
+          <h3 class="font-gaegu text-2xl font-bold text-plumaccent leading-none">Import SRT / VTT / Transcript</h3>
+          <p class="text-[11px] text-plumaccent/70 mt-0.5 font-medium">Paste a YouTube transcript, SRT, VTT, or plain lines (1 per line).</p>
+        </div>
+        <button onclick="closeTranscriptModal()" class="w-8 h-8 rounded-full bg-white border border-purpleborder text-plumaccent hover:bg-pastelpink/30 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <label class="text-xs font-bold text-plumaccent">Language:</label>
+          <select id="custom-lang-select" class="bg-blush border border-pinkborder rounded-xl px-3 py-1.5 text-xs font-semibold text-plumaccent focus:outline-none">
+            <option value="Korean">Korean (한국어)</option>
+            <option value="French">French (Français)</option>
+            <option value="Japanese">Japanese (日本語)</option>
+            <option value="German">German (Deutsch)</option>
+          </select>
+        </div>
+        <textarea
+          id="custom-transcript-input"
+          rows="8"
+          placeholder="Example (plain lines):
+안녕하세요! 어서 오세요.
+아이스 아메리카노 한 잔 주세요.
+여기서 드시고 가세요?"
+          class="w-full bg-lavenderbg/40 border border-purpleborder rounded-2xl p-3 text-xs font-medium text-plumaccent placeholder-plumaccent/45 focus:outline-none focus:border-roseaccent"
+        ></textarea>
+      </div>
+      <div class="px-5 py-3.5 border-t border-purpleborder/70 bg-blush flex items-center justify-end gap-2">
+        <button onclick="closeTranscriptModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-plumaccent hover:bg-pastelpurple/20 transition-colors">Cancel</button>
+        <button onclick="applyCustomTranscript()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sageaccent hover:bg-plumaccent text-white transition-colors shadow-sm">
+          Convert to Clickable Subtitles
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-plumaccent/40 backdrop-blur-sm p-4">
+    <div class="bg-white border-2 border-pinkborder rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-pinkborder/70 bg-blush flex items-center justify-between">
+        <div>
+          <h3 class="font-gaegu text-2xl font-bold text-plumaccent leading-none flex items-center gap-2">
+            <i class="fa-solid fa-key text-roseaccent"></i>
+            Gemini API Settings
+          </h3>
+          <p class="text-[11px] text-plumaccent/70 mt-0.5 font-medium">Saved locally in your browser only — never uploaded anywhere.</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-white border border-pinkborder text-plumaccent hover:bg-pastelpink/30 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-plumaccent uppercase mb-1">Your Gemini API Key</label>
+          <input
+            id="gemini-api-key-input"
+            type="password"
+            placeholder="AIzaSy..."
+            class="w-full bg-lavenderbg/60 border border-purpleborder rounded-xl px-3 py-2 text-xs font-medium text-plumaccent focus:outline-none focus:border-roseaccent"
+          />
+          <p class="text-[11px] text-plumaccent/65 mt-1.5 leading-relaxed">
+            Get a free key from <strong>aistudio.google.com</strong> to enable AI audio transcription and deep word/sentence breakdowns on GitHub Pages.
+          </p>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-pinkborder/70 bg-blush flex items-center justify-between">
+        <button onclick="clearGeminiApiKey()" class="text-xs font-semibold text-roseaccent hover:underline">Clear Key</button>
+        <div class="flex gap-2">
+          <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-plumaccent hover:bg-pastelpurple/20">Cancel</button>
+          <button onclick="saveGeminiApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sageaccent hover:bg-plumaccent text-white shadow-sm">Save Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DEMO PRESETS (Korean default, French, Japanese, German — NO Spanish)
+    // =========================================================================
+    const DEMO_PRESETS = {
+      ko: {
+        language: 'Korean',
+        title: 'Seoul Café Dialogue (서울 카페)',
+        icon: '🧋',
+        duration: 24,
+        segments: [
+          {
+            start: 0,
+            end: 4,
+            text: '안녕하세요! 어서 오세요.',
+            romanization: 'annyeonghaseyo! eoseo oseyo.',
+            translation: 'Hello! Welcome in.',
+          },
+          {
+            start: 4,
+            end: 9,
+            text: '아이스 아메리카노 한 잔 주세요.',
+            romanization: 'aiseu amerikano han jan juseyo.',
+            translation: 'One iced Americano, please.',
+          },
+          {
+            start: 9,
+            end: 14,
+            text: '여기서 드시고 가세요?',
+            romanization: 'yeogiseo deusigo gaseyo?',
+            translation: 'Will you be having it here (for here)?',
+          },
+          {
+            start: 14,
+            end: 19,
+            text: '아니요, 테이크아웃으로 해 주세요.',
+            romanization: 'aniyo, teikeuauseuro hae juseyo.',
+            translation: 'No, please make it takeout.',
+          },
+          {
+            start: 19,
+            end: 24,
+            text: '감사합니다, 잠시만 기다려 주세요.',
+            romanization: 'gamsahamnida, jamsiman gidaryeo juseyo.',
+            translation: 'Thank you, please wait just a moment.',
+          },
+        ],
+      },
+      fr: {
+        language: 'French',
+        title: 'Parisian Bakery (Boulangerie)',
+        icon: '🥐',
+        duration: 16,
+        segments: [
+          { start: 0, end: 4, text: 'Bonjour, je voudrais un croissant.', romanization: 'bohn-zhoor zhuh voo-dreh uhn krwah-sahn', translation: 'Hello, I would like a croissant.' },
+          { start: 4, end: 8, text: 'Et un café crème, s’il vous plaît.', romanization: 'ey uhn kah-fey krehm seel voo pleh', translation: 'And a coffee with cream, please.' },
+          { start: 8, end: 12, text: 'Ce sera tout pour aujourd’hui ?', romanization: 'suh suh-rah too poor oh-zhoor-dwee', translation: 'Will that be all for today?' },
+          { start: 12, end: 16, text: 'Oui, merci beaucoup ! Bonne journée.', romanization: 'wee mehr-see boh-koo bohn zhoor-ney', translation: 'Yes, thank you very much! Have a nice day.' },
+        ],
+      },
+      ja: {
+        language: 'Japanese',
+        title: 'Tokyo Ramen Shop (ラーメン屋)',
+        icon: '🍜',
+        duration: 16,
+        segments: [
+          { start: 0, end: 4, text: 'いらっしゃいませ！ 何名様ですか？', romanization: 'irasshaimase! nanmei-sama desu ka?', translation: 'Welcome! How many in your party?' },
+          { start: 4, end: 8, text: '一人です。 醤油ラーメン お願いします。', romanization: 'hitori desu. shouyu ramen onegai shimasu.', translation: 'Just one. Shoyu ramen, please.' },
+          { start: 8, end: 12, text: 'かしこまりました。 少々 お待ちください。', romanization: 'kashikomarimashita. shoushou omachi kudasai.', translation: 'Understood. Please wait a moment.' },
+          { start: 12, end: 16, text: 'ありがとうございます！', romanization: 'arigatou gozaimasu!', translation: 'Thank you very much!' },
+        ],
+      },
+      de: {
+        language: 'German',
+        title: 'Berlin Train Station (Bahnhof)',
+        icon: '🚆',
+        duration: 16,
+        segments: [
+          { start: 0, end: 4, text: 'Entschuldigung, wann fährt der Zug?', romanization: 'ent-SHOOL-dee-goong, vahn fehrt dehr tsook?', translation: 'Excuse me, when does the train depart?' },
+          { start: 4, end: 8, text: 'Der Zug fährt um zehn Uhr ab.', romanization: 'dehr tsook fehrt oom tsayn oor ahp.', translation: 'The train departs at ten o’clock.' },
+          { start: 8, end: 12, text: 'Von welchem Gleis fährt er?', romanization: 'fohn VEL-khem glice fehrt ehr?', translation: 'From which platform does it leave?' },
+          { start: 12, end: 16, text: 'Von Gleis vier. Vielen Dank!', romanization: 'fohn glice feer. FEE-len dahnk!', translation: 'From platform four. Many thanks!' },
+        ],
+      },
+    };
+
+    // Rich local fallback dictionary for instant clickable breakdowns (even without an API key)
+    const LOCAL_DICTIONARY = {
+      '안녕하세요': {
+        meaning: 'Hello (polite greeting)',
+        pronunciation: 'annyeonghaseyo',
+        pos: 'Expression / Greeting',
+        stem: '안녕하다 (to be peaceful/well)',
+        particles: '-세요 (honorific polite ending)',
+        conjugation: [
+          { form: 'Dictionary', text: '안녕하다' },
+          { form: 'Polite (해요체)', text: '안녕하세요' },
+          { form: 'Formal (하십시오체)', text: '안녕하십니까' },
+          { form: 'Casual (반말)', text: '안녕' },
+        ],
+        example: '안녕하세요, 오늘 날씨가 정말 좋아요. (Hello, the weather is really nice today.)',
+      },
+      '어서': {
+        meaning: 'Quickly / gladly / right this way',
+        pronunciation: 'eoseo',
+        pos: 'Adverb',
+        stem: '어서',
+        particles: 'None',
+        conjugation: [],
+        example: '어서 들어오세요! (Please come right in!)',
+      },
+      '오세요': {
+        meaning: 'Please come (honorific)',
+        pronunciation: 'oseyo',
+        pos: 'Verb (Imperative/Polite)',
+        stem: '오다 (to come)',
+        particles: '-(으)세요 (polite honorific command)',
+        conjugation: [
+          { form: 'Dictionary', text: '오다' },
+          { form: 'Present (해요체)', text: '와요' },
+          { form: 'Honorific', text: '오세요' },
+          { form: 'Past', text: '왔어요' },
+        ],
+        example: '내일 다시 오세요. (Please come again tomorrow.)',
+      },
+      '아이스': {
+        meaning: 'Iced (loanword from English "ice")',
+        pronunciation: 'aiseu',
+        pos: 'Noun (Loanword)',
+        stem: '아이스',
+        particles: 'None',
+        conjugation: [],
+        example: '아이스 라떼 좋아해요. (I like iced lattes.)',
+      },
+      '아메리카노': {
+        meaning: 'Americano (espresso with water)',
+        pronunciation: 'amerikano',
+        pos: 'Noun (Loanword)',
+        stem: '아메리카노',
+        particles: 'None',
+        conjugation: [],
+        example: '따뜻한 아메리카노 한 잔 주세요. (One hot Americano, please.)',
+      },
+      '한': {
+        meaning: 'One (native Korean counter modifier)',
+        pronunciation: 'han',
+        pos: 'Determiner / Numeral',
+        stem: '하나 (one)',
+        particles: 'Shortened to 한 before counters',
+        conjugation: [],
+        example: '사과 한 개 샀어요. (I bought one apple.)',
+      },
+      '잔': {
+        meaning: 'Cup / glass (counter word)',
+        pronunciation: 'jan',
+        pos: 'Counter / Bound Noun',
+        stem: '잔',
+        particles: 'None',
+        conjugation: [],
+        example: '물 두 잔 마셨어요. (I drank two glasses of water.)',
+      },
+      '주세요': {
+        meaning: 'Please give me / do for me',
+        pronunciation: 'juseyo',
+        pos: 'Verb (Polite Request)',
+        stem: '주다 (to give)',
+        particles: '-(으)세요 (polite honorific)',
+        conjugation: [
+          { form: 'Dictionary', text: '주다' },
+          { form: 'Present (해요체)', text: '줘요' },
+          { form: 'Honorific Request', text: '주세요' },
+          { form: 'Past', text: '줬어요' },
+        ],
+        example: '메뉴판 좀 주세요. (Please give me the menu.)',
+      },
+      '여기서': {
+        meaning: 'Here / at this place (for here)',
+        pronunciation: 'yeogiseo',
+        pos: 'Pronoun + Particle',
+        stem: '여기 (here)',
+        particles: '-에서 (location of action, contracted to -서)',
+        conjugation: [],
+        example: '여기서 사진 찍어도 돼요? (May I take a photo here?)',
+      },
+      '드시고': {
+        meaning: 'Eat/drink (honorific) and...',
+        pronunciation: 'deusigo',
+        pos: 'Verb (Connective)',
+        stem: '드시다 (honorific of 먹다/마시다)',
+        particles: '-고 (connective "and")',
+        conjugation: [
+          { form: 'Dictionary', text: '드시다' },
+          { form: 'Present', text: '드세요' },
+          { form: 'Connective', text: '드시고' },
+          { form: 'Past', text: '드셨어요' },
+        ],
+        example: '맛있게 드시고 가세요. (Please enjoy your meal before you go.)',
+      },
+      '가세요': {
+        meaning: 'Go (honorific)',
+        pronunciation: 'gaseyo',
+        pos: 'Verb',
+        stem: '가다 (to go)',
+        particles: '-(으)세요 (polite honorific)',
+        conjugation: [
+          { form: 'Dictionary', text: '가다' },
+          { form: 'Present', text: '가요' },
+          { form: 'Honorific', text: '가세요' },
+          { form: 'Past', text: '갔어요' },
+        ],
+        example: '조심히 가세요! (Please go safely / Take care!)',
+      },
+      '아니요': {
+        meaning: 'No (polite)',
+        pronunciation: 'aniyo',
+        pos: 'Interjection',
+        stem: '아니 (no)',
+        particles: '-요 (polite marker)',
+        conjugation: [],
+        example: '아니요, 괜찮습니다. (No, it is okay.)',
+      },
+      '테이크아웃으로': {
+        meaning: 'As takeout / to go',
+        pronunciation: 'teikeuauseuro',
+        pos: 'Noun + Particle',
+        stem: '테이크아웃 (takeout)',
+        particles: '-(으)로 (as / by means of)',
+        conjugation: [],
+        example: '테이크아웃으로 주문할게요. (I will order it to go.)',
+      },
+      '해': {
+        meaning: 'Do / make (auxiliary stem)',
+        pronunciation: 'hae',
+        pos: 'Verb',
+        stem: '하다 (to do)',
+        particles: 'Combined with 주세요 ("please do it for me")',
+        conjugation: [
+          { form: 'Dictionary', text: '하다' },
+          { form: 'Present (해요체)', text: '해요' },
+          { form: 'Past', text: '했어요' },
+          { form: 'Future', text: '할 거예요' },
+        ],
+        example: '도와주셔서 감사해요. (Thank you for helping me.)',
+      },
+      '감사합니다': {
+        meaning: 'Thank you (formal polite)',
+        pronunciation: 'gamsahamnida',
+        pos: 'Expression / Verb',
+        stem: '감사하다 (to thank)',
+        particles: '-ㅂ니다 (formal declarative ending)',
+        conjugation: [
+          { form: 'Dictionary', text: '감사하다' },
+          { form: 'Formal', text: '감사합니다' },
+          { form: 'Polite', text: '감사해요' },
+          { form: 'Past', text: '감사했어요' },
+        ],
+        example: '정말 감사합니다! (Thank you very much!)',
+      },
+      '잠시만': {
+        meaning: 'Just a moment',
+        pronunciation: 'jamsiman',
+        pos: 'Adverb + Particle',
+        stem: '잠시 (a short moment)',
+        particles: '-만 (only / just)',
+        conjugation: [],
+        example: '잠시만요! (One moment, please!)',
+      },
+      '기다려': {
+        meaning: 'Wait (infinitive form)',
+        pronunciation: 'gidaryeo',
+        pos: 'Verb',
+        stem: '기다리다 (to wait)',
+        particles: 'Paired with 주세요 ("please wait")',
+        conjugation: [
+          { form: 'Dictionary', text: '기다리다' },
+          { form: 'Present', text: '기다려요' },
+          { form: 'Request', text: '기다려 주세요' },
+          { form: 'Past', text: '기다렸어요' },
+        ],
+        example: '조금만 기다려 주세요. (Please wait just a little bit.)',
+      },
+      'Bonjour': { meaning: 'Hello / Good day', pronunciation: 'bohn-zhoor', pos: 'Greeting', stem: 'bon (good) + jour (day)', particles: 'None', conjugation: [], example: 'Bonjour, comment allez-vous ?' },
+      'voudrais': { meaning: 'would like (polite)', pronunciation: 'voo-dreh', pos: 'Verb (Conditional)', stem: 'vouloir (to want)', particles: 'Conditional -rais ending', conjugation: [{ form: 'Infinitive', text: 'vouloir' }, { form: 'Present', text: 'je veux' }, { form: 'Conditional', text: 'je voudrais' }], example: 'Je voudrais un café, s’il vous plaît.' },
+      'croissant': { meaning: 'croissant (masculine noun)', pronunciation: 'krwah-sahn', pos: 'Noun (m.)', stem: 'croissant', particles: 'un (indefinite article)', conjugation: [], example: 'Ce croissant est très frais.' },
+      'Entschuldigung': { meaning: 'Excuse me / Sorry', pronunciation: 'ent-SHOOL-dee-goong', pos: 'Noun / Expression', stem: 'entschuldigen', particles: '-ung noun suffix', conjugation: [], example: 'Entschuldigung, wo ist der Ausgang?' },
+      'fährt': { meaning: 'drives / departs (3rd sg.)', pronunciation: 'fehrt', pos: 'Verb', stem: 'fahren', particles: 'Stem vowel umlaut a → ä', conjugation: [{ form: 'Infinitive', text: 'fahren' }, { form: 'Ich', text: 'fahre' }, { form: 'Er/Sie/Es', text: 'fährt' }], example: 'Der Bus fährt um 8 Uhr.' },
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'demo', // 'demo' | 'local' | 'youtube'
+      currentDemoKey: 'ko',
+      currentLanguage: 'Korean',
+      segments: [],
+      activeSegmentIndex: 0,
+      selectedWord: '',
+      currentTime: 0,
+      duration: 24,
+      isPlaying: false,
+      playbackSpeed: 1,
+      demoTimer: null,
+      currentBreakdown: null,
+      savedVocab: JSON.parse(localStorage.getItem('sublings_pastel_vocab') || localStorage.getItem('linguasub_pastel_vocab') || '[]'),
+      flashcardMode: false,
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+      uploadedFile: null,
+      geminiApiKey: localStorage.getItem('sublings_gemini_api_key') || '',
+      speechRec: null,
+      isListening: false,
+    };
+
+    // =========================================================================
+    // 3. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDemo('ko');
+      renderVocabList();
+      updateApiKeyStatusDot();
+
+      const videoEl = document.getElementById('local-video');
+      videoEl.addEventListener('loadedmetadata', () => {
+        state.duration = videoEl.duration || 0;
+        document.getElementById('timeline-scrubber').max = state.duration;
+        document.getElementById('time-duration').textContent = formatTime(state.duration);
+      });
+      videoEl.addEventListener('timeupdate', () => {
+        if (state.mode !== 'local') return;
+        state.currentTime = videoEl.currentTime;
+        syncActiveSegmentToTime();
+        updateTimeUI();
+      });
+      videoEl.addEventListener('play', () => { state.isPlaying = true; updatePlayButtonUI(); });
+      videoEl.addEventListener('pause', () => { state.isPlaying = false; updatePlayButtonUI(); });
+    });
+
+    // =========================================================================
+    // 4. DEMO, LOCAL VIDEO & YOUTUBE LOADERS
+    // =========================================================================
+    function loadDemo(key) {
+      const preset = DEMO_PRESETS[key];
+      if (!preset) return;
+      stopDemoTimer();
+      stopLiveSpeechCaptioning();
+
+      state.mode = 'demo';
+      state.currentDemoKey = key;
+      state.currentLanguage = preset.language;
+      state.segments = preset.segments.map((s) => ({ ...s }));
+      state.duration = preset.duration;
+      state.currentTime = 0;
+      state.activeSegmentIndex = 0;
+      state.isPlaying = false;
+      state.selectedWord = '';
+
+      document.getElementById('local-video').classList.add('hidden');
+      document.getElementById('local-video').pause();
+      document.getElementById('youtube-iframe').classList.add('hidden');
+      document.getElementById('youtube-iframe').src = '';
+      document.getElementById('demo-stage').classList.remove('hidden');
+      document.getElementById('auto-sub-toolbar').classList.add('hidden');
+
+      document.getElementById('demo-title-text').textContent = preset.title;
+      document.getElementById('demo-visual-icon').textContent = preset.icon;
+      document.getElementById('custom-lang-select').value = preset.language;
+      document.getElementById('auto-sub-lang').value = preset.language;
+      document.getElementById('timeline-scrubber').max = preset.duration;
+      document.getElementById('time-duration').textContent = formatTime(preset.duration);
+
+      // Update active demo button styling
+      ['ko', 'fr', 'ja', 'de'].forEach((k) => {
+        const btn = document.getElementById(`demo-btn-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-roseaccent text-white border-roseaccent shadow-sm transition-all';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-lavenderbg/50 text-plumaccent border-purpleborder hover:bg-pastelpurple/40 transition-all';
+        }
+      });
+
+      updatePlayButtonUI();
+      updateTimeUI();
+      renderTranscript();
+      renderOverlay();
+    }
+
+    function handleLocalVideoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      stopDemoTimer();
+      stopLiveSpeechCaptioning();
+
+      state.uploadedFile = file;
+      const videoEl = document.getElementById('local-video');
+      videoEl.src = URL.createObjectURL(file);
+      videoEl.playbackRate = state.playbackSpeed;
+      state.mode = 'local';
+      state.currentTime = 0;
+      state.isPlaying = false;
+      state.segments = [];
+      state.activeSegmentIndex = 0;
+
+      document.getElementById('demo-stage').classList.add('hidden');
+      document.getElementById('youtube-iframe').classList.add('hidden');
+      document.getElementById('youtube-iframe').src = '';
+      videoEl.classList.remove('hidden');
+
+      // Show Auto-Subtitle Generator toolbar
+      document.getElementById('auto-sub-toolbar').classList.remove('hidden');
+      document.getElementById('local-gen-controls').classList.remove('hidden');
+      document.getElementById('youtube-gen-note').classList.add('hidden');
+      document.getElementById('youtube-gen-note').classList.remove('flex');
+      document.getElementById('auto-sub-status').textContent = `Loaded "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) — ready to generate subtitles!`;
+
+      renderTranscript();
+      renderOverlay();
+      updatePlayButtonUI();
+      showToast(`Loaded ${file.name}. Use AI Transcribe or Live Listen to generate subtitles!`);
+    }
+
+    function extractYouTubeId(url) {
+      const match = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+      return match ? match[1] : null;
+    }
+
+    function loadYouTubeFromInput() {
+      const url = document.getElementById('youtube-url-input').value.trim();
+      const videoId = extractYouTubeId(url);
+      if (!videoId) {
+        showToast('Please paste a valid YouTube URL', 'error');
+        return;
+      }
+      stopDemoTimer();
+      stopLiveSpeechCaptioning();
+
+      state.mode = 'youtube';
+      const iframe = document.getElementById('youtube-iframe');
+      iframe.src = `https://www.youtube.com/embed/${videoId}?rel=0`;
+      document.getElementById('demo-stage').classList.add('hidden');
+      document.getElementById('local-video').classList.add('hidden');
+      document.getElementById('local-video').pause();
+      iframe.classList.remove('hidden');
+
+      // Show YouTube helper banner
+      document.getElementById('auto-sub-toolbar').classList.remove('hidden');
+      document.getElementById('local-gen-controls').classList.add('hidden');
+      document.getElementById('youtube-gen-note').classList.remove('hidden');
+      document.getElementById('youtube-gen-note').classList.add('flex');
+      document.getElementById('auto-sub-status').textContent = 'YouTube video loaded — paste its transcript to get clickable subtitles.';
+
+      showToast('YouTube video embedded! Click "Paste Transcript" to add clickable subtitles.');
+    }
+
+    // =========================================================================
+    // 5. PLAYBACK & SYNC
+    // =========================================================================
+    function togglePlayPause() {
+      if (state.mode === 'local') {
+        const videoEl = document.getElementById('local-video');
+        if (videoEl.paused) videoEl.play().catch(() => {});
+        else videoEl.pause();
+        return;
+      }
+      if (state.mode === 'youtube') {
+        showToast('Use the controls directly inside the YouTube player.');
+        return;
+      }
+      if (state.isPlaying) {
+        stopDemoTimer();
+      } else {
+        state.isPlaying = true;
+        updatePlayButtonUI();
+        state.demoTimer = setInterval(() => {
+          state.currentTime += 0.1 * state.playbackSpeed;
+          if (state.currentTime >= state.duration) {
+            state.currentTime = 0;
+          }
+          syncActiveSegmentToTime();
+          updateTimeUI();
+        }, 100);
+      }
+    }
+
+    function stopDemoTimer() {
+      state.isPlaying = false;
+      if (state.demoTimer) {
+        clearInterval(state.demoTimer);
+        state.demoTimer = null;
+      }
+      updatePlayButtonUI();
+    }
+
+    function changePlaybackSpeed(val) {
+      state.playbackSpeed = parseFloat(val) || 1;
+      document.getElementById('local-video').playbackRate = state.playbackSpeed;
+    }
+
+    function handleScrub(val) {
+      const t = parseFloat(val) || 0;
+      state.currentTime = t;
+      if (state.mode === 'local') {
+        document.getElementById('local-video').currentTime = t;
+      }
+      syncActiveSegmentToTime();
+      updateTimeUI();
+    }
+
+    function jumpSegment(delta) {
+      if (state.segments.length === 0) return;
+      let nextIdx = state.activeSegmentIndex + delta;
+      if (nextIdx < 0) nextIdx = 0;
+      if (nextIdx >= state.segments.length) nextIdx = state.segments.length - 1;
+      selectSegment(nextIdx);
+    }
+
+    function selectSegment(index) {
+      if (!state.segments[index]) return;
+      state.activeSegmentIndex = index;
+      state.currentTime = state.segments[index].start;
+      if (state.mode === 'local') {
+        document.getElementById('local-video').currentTime = state.currentTime;
+      }
+      updateTimeUI();
+      renderTranscript();
+      renderOverlay();
+    }
+
+    function syncActiveSegmentToTime() {
+      if (state.segments.length === 0) return;
+      const idx = state.segments.findIndex((s) => state.currentTime >= s.start && state.currentTime < s.end);
+      if (idx !== -1 && idx !== state.activeSegmentIndex) {
+        state.activeSegmentIndex = idx;
+        renderTranscript();
+        renderOverlay();
+      }
+    }
+
+    function updateTimeUI() {
+      document.getElementById('timeline-scrubber').value = state.currentTime;
+      document.getElementById('time-current').textContent = formatTime(state.currentTime);
+    }
+
+    function updatePlayButtonUI() {
+      const icon = document.getElementById('play-pause-icon');
+      icon.className = state.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r.toString().padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 6. SUBTITLE OVERLAY & TRANSCRIPT RENDERING
+    // =========================================================================
+    function tokenizeSentence(text) {
+      return (text || '').trim().split(/\s+/).filter(Boolean);
+    }
+
+    function cleanWord(word) {
+      return (word || '').replace(/^[.,!?'"()“”‘’？！。、]+|[.,!?'"()“”‘’？！。、]+$/g, '');
+    }
+
+    function renderOverlay() {
+      const targetEl = document.getElementById('overlay-target-text');
+      const romEl = document.getElementById('overlay-romanization-text');
+      const transEl = document.getElementById('overlay-translation-text');
+      const seg = state.segments[state.activeSegmentIndex];
+
+      if (!seg) {
+        targetEl.innerHTML = '<span class="text-base font-sans font-medium text-white/80">No subtitle cues loaded yet</span>';
+        romEl.classList.add('hidden');
+        transEl.classList.add('hidden');
+        return;
+      }
+
+      const tokens = tokenizeSentence(seg.text);
+      targetEl.innerHTML = tokens
+        .map((tok) => {
+          const clean = cleanWord(tok);
+          const isActive = state.selectedWord && state.selectedWord === clean;
+          return `<span class="word-token ${isActive ? 'word-token-active' : ''}" onclick="event.stopPropagation(); inspectWord('${escapeJs(clean)}', '${escapeJs(seg.text)}')">${escapeHtml(tok)}</span>`;
+        })
+        .join('');
+
+      if (seg.romanization) {
+        romEl.textContent = seg.romanization;
+        romEl.classList.remove('hidden');
+      } else {
+        romEl.classList.add('hidden');
+      }
+
+      if (seg.translation) {
+        transEl.textContent = seg.translation;
+        transEl.classList.remove('hidden');
+      } else {
+        transEl.classList.add('hidden');
+      }
+    }
+
+    function renderTranscript() {
+      const listEl = document.getElementById('transcript-list');
+      const badgeEl = document.getElementById('transcript-count-badge');
+      badgeEl.textContent = `${state.segments.length} ${state.segments.length === 1 ? 'line' : 'lines'}`;
+
+      if (state.segments.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 text-xs text-plumaccent/60 font-medium">
+            No subtitles yet. Upload a video and click <strong>AI Transcribe Audio</strong>, <strong>Live Listen &amp; Sub</strong>, or paste an SRT/transcript!
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.segments
+        .map((seg, i) => {
+          const active = i === state.activeSegmentIndex;
+          return `
+            <div onclick="selectSegment(${i})" class="p-3 rounded-2xl border-2 cursor-pointer transition-all ${
+              active
+                ? 'bg-mintbg/70 border-pastelgreen shadow-sm'
+                : 'bg-cream border-transparent hover:border-pastelpurple/70 hover:bg-lavenderbg/40'
+            }">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-sageaccent text-white' : 'bg-pastelpurple/40 text-plumaccent'} tabular-nums">
+                  ${formatTime(seg.start)} – ${formatTime(seg.end)}
+                </span>
+                <button onclick="event.stopPropagation(); selectSegment(${i}); breakdownCurrentSentence();" class="text-[10px] font-bold text-roseaccent hover:underline">
+                  Break down →
+                </button>
+              </div>
+              <div class="font-gaegu text-xl font-bold text-plumaccent leading-snug">${escapeHtml(seg.text)}</div>
+              ${seg.romanization ? `<div class="text-[11px] font-medium text-plumaccent/65 mt-0.5">${escapeHtml(seg.romanization)}</div>` : ''}
+              ${seg.translation ? `<div class="text-xs font-semibold text-sageaccent mt-0.5">${escapeHtml(seg.translation)}</div>` : ''}
+            </div>`;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 7. LINGUISTIC BREAKDOWN (LOCAL FALLBACK + GEMINI API)
+    // =========================================================================
+    async function inspectWord(word, contextSentence) {
+      if (!word) return;
+      state.selectedWord = word;
+      renderOverlay();
+      switchRightTab('breakdown');
+
+      const container = document.getElementById('breakdown-content');
+      const localMatch = LOCAL_DICTIONARY[word];
+
+      if (localMatch && !state.geminiApiKey) {
+        state.currentBreakdown = {
+          type: 'word',
+          word,
+          language: state.currentLanguage,
+          ...localMatch,
+        };
+        renderBreakdownCard(state.currentBreakdown);
+        return;
+      }
+
+      if (state.geminiApiKey) {
+        container.innerHTML = `<div class="py-10 text-center text-xs font-bold text-plumaccent"><i class="fa-solid fa-spinner animate-spin text-roseaccent text-lg mb-2 block"></i>Analyzing "${escapeHtml(word)}" with Gemini...</div>`;
+        try {
+          const prompt = `Analyze the ${state.currentLanguage} word "${word}" in the sentence "${contextSentence}". Return valid JSON matching: { "meaning": string, "pronunciation": string, "pos": string, "stem": string, "particles": string, "conjugation": [{ "form": string, "text": string }], "example": string }.`;
+          const payload = {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          };
+          const res = await fetch(getGeminiApiUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          const data = await res.json();
+          const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          state.currentBreakdown = {
+            type: 'word',
+            word,
+            language: state.currentLanguage,
+            meaning: parsed.meaning || 'Meaning unavailable',
+            pronunciation: parsed.pronunciation || '',
+            pos: parsed.pos || 'Word',
+            stem: parsed.stem || word,
+            particles: parsed.particles || 'None',
+            conjugation: Array.isArray(parsed.conjugation) ? parsed.conjugation : [],
+            example: parsed.example || '',
+          };
+          renderBreakdownCard(state.currentBreakdown);
+          return;
+        } catch (err) {
+          // Fall through to local fallback
+        }
+      }
+
+      // Clean fallback if no API key and word isn't in the starter dictionary
+      state.currentBreakdown = localMatch
+        ? { type: 'word', word, language: state.currentLanguage, ...localMatch }
+        : {
+            type: 'word',
+            word,
+            language: state.currentLanguage,
+            meaning: 'Add a Gemini API key in Settings (⚙️) for instant AI meanings of any custom word.',
+            pronunciation: '',
+            pos: state.currentLanguage + ' Token',
+            stem: word,
+            particles: '—',
+            conjugation: [],
+            example: contextSentence || '',
+          };
+      renderBreakdownCard(state.currentBreakdown);
+    }
+
+    async function breakdownCurrentSentence() {
+      const seg = state.segments[state.activeSegmentIndex];
+      if (!seg) return;
+      switchRightTab('breakdown');
+      const container = document.getElementById('breakdown-content');
+
+      if (state.geminiApiKey) {
+        container.innerHTML = `<div class="py-10 text-center text-xs font-bold text-plumaccent"><i class="fa-solid fa-spinner animate-spin text-roseaccent text-lg mb-2 block"></i>Breaking down full sentence...</div>`;
+        try {
+          const prompt = `Break down this ${state.currentLanguage} sentence clause-by-clause and word-by-word: "${seg.text}". Return JSON: { "translation": string, "romanization": string, "grammarSummary": string, "chunks": [{ "part": string, "role": string, "meaning": string }] }.`;
+          const res = await fetch(getGeminiApiUrl(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }),
+          });
+          const data = await res.json();
+          const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          state.currentBreakdown = {
+            type: 'sentence',
+            word: seg.text,
+            language: state.currentLanguage,
+            translation: parsed.translation || seg.translation || '',
+            romanization: parsed.romanization || seg.romanization || '',
+            grammarSummary: parsed.grammarSummary || '',
+            chunks: Array.isArray(parsed.chunks) ? parsed.chunks : [],
+          };
+          renderBreakdownCard(state.currentBreakdown);
+          return;
+        } catch (err) {
+          // Fall back to local chunk breakdown
+        }
+      }
+
+      // Local chunk-by-chunk breakdown
+      const tokens = tokenizeSentence(seg.text).map(cleanWord).filter(Boolean);
+      state.currentBreakdown = {
+        type: 'sentence',
+        word: seg.text,
+        language: state.currentLanguage,
+        translation: seg.translation || 'Add a Gemini API key in ⚙️ for AI translation.',
+        romanization: seg.romanization || '',
+        grammarSummary: 'Click any word chip below to inspect its root/stem, particles, and conjugation table.',
+        chunks: tokens.map((tok) => {
+          const d = LOCAL_DICTIONARY[tok];
+          return {
+            part: tok,
+            role: d ? d.pos : 'Token',
+            meaning: d ? d.meaning : 'Click to inspect or add API key',
+          };
+        }),
+      };
+      renderBreakdownCard(state.currentBreakdown);
+    }
+
+    function renderBreakdownCard(b) {
+      const container = document.getElementById('breakdown-content');
+      if (b.type === 'sentence') {
+        container.innerHTML = `
+          <div class="text-left space-y-3">
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-blush to-lavenderbg border border-purpleborder">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-plumaccent border border-purpleborder">Sentence Breakdown · ${escapeHtml(b.language)}</span>
+              <h3 class="font-gaegu text-2xl font-bold text-plumaccent mt-2 leading-snug">${escapeHtml(b.word)}</h3>
+              ${b.romanization ? `<p class="text-xs font-medium text-plumaccent/70 mt-0.5">${escapeHtml(b.romanization)}</p>` : ''}
+              <p class="text-xs font-bold text-sageaccent mt-1.5">${escapeHtml(b.translation)}</p>
+            </div>
+            ${b.grammarSummary ? `<div class="p-3 rounded-2xl bg-mintbg/70 border border-pastelgreen text-xs text-plumaccent leading-relaxed"><strong>Grammar Note:</strong> ${escapeHtml(b.grammarSummary)}</div>` : ''}
+            <div class="space-y-2">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-plumaccent/70">Word-by-Word Breakdown</h4>
+              ${b.chunks
+                .map(
+                  (c) => `
+                  <button onclick="inspectWord('${escapeJs(c.part)}', '${escapeJs(b.word)}')" class="w-full text-left p-2.5 rounded-2xl bg-cream hover:bg-blush border border-pinkborder/70 transition-colors flex items-start justify-between gap-2">
+                    <div>
+                      <span class="font-gaegu text-xl font-bold text-plumaccent">${escapeHtml(c.part)}</span>
+                      <span class="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-lavenderbg text-plumaccent">${escapeHtml(c.role)}</span>
+                      <div class="text-xs text-plumaccent/80 mt-0.5">${escapeHtml(c.meaning)}</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-roseaccent/60 text-xs mt-1.5"></i>
+                  </button>`
+                )
+                .join('')}
+            </div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="text-left space-y-3">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-blush to-lavenderbg border border-purpleborder">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-roseaccent border border-pinkborder">${escapeHtml(b.language)} · ${escapeHtml(b.pos)}</span>
+                <h3 class="font-gaegu text-4xl font-bold text-plumaccent mt-1.5 leading-none">${escapeHtml(b.word)}</h3>
+                ${b.pronunciation ? `<p class="text-xs font-semibold text-plumaccent/75 mt-1">${escapeHtml(b.pronunciation)}</p>` : ''}
+              </div>
+              <button onclick="saveCurrentToVault()" class="shrink-0 px-3 py-2 rounded-2xl bg-sageaccent hover:bg-plumaccent text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1">
+                <i class="fa-solid fa-bookmark"></i> Save
+              </button>
+            </div>
+            <p class="text-sm font-bold text-sageaccent mt-2.5">${escapeHtml(b.meaning)}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 rounded-2xl bg-cream border border-pinkborder/70">
+              <div class="text-[10px] font-bold uppercase text-plumaccent/60">Root / Stem</div>
+              <div class="text-xs font-bold text-plumaccent mt-0.5">${escapeHtml(b.stem || '—')}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-cream border border-pinkborder/70">
+              <div class="text-[10px] font-bold uppercase text-plumaccent/60">Particles / Ending</div>
+              <div class="text-xs font-bold text-plumaccent mt-0.5">${escapeHtml(b.particles || '—')}</div>
+            </div>
+          </div>
+
+          ${
+            b.conjugation && b.conjugation.length > 0
+              ? `
+            <div class="rounded-2xl border border-purpleborder overflow-hidden">
+              <div class="px-3 py-2 bg-lavenderbg/70 text-[11px] font-bold text-plumaccent uppercase">Conjugation Table</div>
+              <table class="w-full text-xs">
+                <tbody>
+                  ${b.conjugation
+                    .map(
+                      (row) => `
+                    <tr class="border-t border-purpleborder/40">
+                      <td class="px-3 py-2 font-semibold text-plumaccent/75 bg-cream/60 w-2/5">${escapeHtml(row.form)}</td>
+                      <td class="px-3 py-2 font-bold text-plumaccent">${escapeHtml(row.text)}</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>`
+              : ''
+          }
+
+          ${
+            b.example
+              ? `
+            <div class="p-3 rounded-2xl bg-mintbg/70 border border-pastelgreen">
+              <div class="text-[10px] font-bold uppercase text-sageaccent mb-1">Example Sentence</div>
+              <p class="text-xs font-medium text-plumaccent leading-relaxed">${escapeHtml(b.example)}</p>
+            </div>`
+              : ''
+          }
+        </div>`;
+    }
+
+    // =========================================================================
+    // 8. VOCAB VAULT, FLASHCARDS, STUDY NOTES & CSV EXPORT
+    // =========================================================================
+    function saveCurrentToVault() {
+      const b = state.currentBreakdown;
+      if (!b || !b.word) return;
+      const exists = state.savedVocab.find((v) => v.word === b.word && v.language === b.language);
+      if (exists) {
+        showToast(`"${b.word}" is already in your Vocab Vault!`);
+        return;
+      }
+      state.savedVocab.unshift({
+        id: Date.now().toString(),
+        word: b.word,
+        meaning: b.meaning || '',
+        pronunciation: b.pronunciation || '',
+        language: b.language || state.currentLanguage,
+        mastery: 'Learning',
+        notes: b.stem ? `Stem: ${b.stem}` : '',
+        date: new Date().toISOString().slice(0, 10),
+      });
+      persistVocab();
+      renderVocabList();
+      showToast(`Saved "${b.word}" to Vocab Vault!`);
+    }
+
+    function persistVocab() {
+      localStorage.setItem('sublings_pastel_vocab', JSON.stringify(state.savedVocab));
+    }
+
+    function cycleMastery(id) {
+      const order = ['Learning', 'Reviewing', 'Mastered'];
+      const item = state.savedVocab.find((v) => v.id === id);
+      if (!item) return;
+      item.mastery = order[(order.indexOf(item.mastery) + 1) % order.length];
+      persistVocab();
+      renderVocabList();
+    }
+
+    function deleteVocab(id) {
+      state.savedVocab = state.savedVocab.filter((v) => v.id !== id);
+      persistVocab();
+      renderVocabList();
+      showToast('Removed word from Vocab Vault.');
+    }
+
+    function getFilteredVocab() {
+      const q = (document.getElementById('vault-search')?.value || '').toLowerCase();
+      const lang = document.getElementById('vault-filter-lang')?.value || 'All';
+      const mastery = document.getElementById('vault-filter-mastery')?.value || 'All';
+      return state.savedVocab.filter((v) => {
+        const matchQ = !q || v.word.toLowerCase().includes(q) || v.meaning.toLowerCase().includes(q);
+        const matchL = lang === 'All' || v.language === lang;
+        const matchM = mastery === 'All' || v.mastery === mastery;
+        return matchQ && matchL && matchM;
+      });
+    }
+
+    function renderVocabList() {
+      document.getElementById('vault-count-pill').textContent = state.savedVocab.length;
+      const items = getFilteredVocab();
+      const listEl = document.getElementById('vocab-list');
+
+      if (state.flashcardMode) {
+        renderFlashcard(items);
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-plumaccent/60 font-medium">No saved words match yet. Click words in the subtitles and hit <strong>Save</strong>!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items
+        .map((v) => {
+          const badgeCls =
+            v.mastery === 'Mastered'
+              ? 'bg-pastelgreen text-sageaccent border-pastelgreen'
+              : v.mastery === 'Reviewing'
+              ? 'bg-pastelpurple/60 text-plumaccent border-purpleborder'
+              : 'bg-pastelpink/60 text-roseaccent border-pinkborder';
+          return `
+            <div class="p-3 rounded-2xl bg-cream border border-pinkborder/70 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-gaegu text-2xl font-bold text-plumaccent leading-none">${escapeHtml(v.word)}</span>
+                  <span class="ml-1.5 text-[10px] font-semibold text-plumaccent/60">${escapeHtml(v.language)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="cycleMastery('${v.id}')" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${badgeCls}" title="Click to cycle mastery status">
+                    ${escapeHtml(v.mastery)}
+                  </button>
+                  <button onclick="deleteVocab('${v.id}')" class="text-plumaccent/40 hover:text-roseaccent text-xs px-1" title="Delete">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs font-bold text-sageaccent">${escapeHtml(v.meaning)}</div>
+              ${v.pronunciation ? `<div class="text-[11px] font-medium text-plumaccent/65">${escapeHtml(v.pronunciation)}</div>` : ''}
+            </div>`;
+        })
+        .join('');
+    }
+
+    function toggleFlashcardMode() {
+      const items = getFilteredVocab();
+      if (!state.flashcardMode && items.length === 0) {
+        showToast('Save at least one word first to use Flashcard Review!', 'error');
+        return;
+      }
+      state.flashcardMode = !state.flashcardMode;
+      state.flashcardIndex = 0;
+      state.flashcardFlipped = false;
+      document.getElementById('flashcard-container').classList.toggle('hidden', !state.flashcardMode);
+      document.getElementById('vocab-list').classList.toggle('hidden', state.flashcardMode);
+      document.getElementById('flashcard-mode-btn').classList.toggle('bg-plumaccent', state.flashcardMode);
+      document.getElementById('flashcard-mode-btn').classList.toggle('text-white', state.flashcardMode);
+      if (state.flashcardMode) renderFlashcard(items);
+    }
+
+    function renderFlashcard(items) {
+      if (items.length === 0) return;
+      if (state.flashcardIndex >= items.length) state.flashcardIndex = 0;
+      const card = items[state.flashcardIndex];
+      document.getElementById('fc-lang').textContent = card.language;
+      document.getElementById('fc-word').textContent = card.word;
+      document.getElementById('fc-meaning').textContent = card.meaning;
+      document.getElementById('fc-pronunciation').textContent = card.pronunciation || '';
+      document.getElementById('fc-notes').textContent = card.notes || '';
+      document.getElementById('fc-counter').textContent = `${state.flashcardIndex + 1} / ${items.length}`;
+      document.getElementById('flashcard-inner').classList.toggle('is-flipped', state.flashcardFlipped);
+    }
+
+    function flipFlashcard() {
+      state.flashcardFlipped = !state.flashcardFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('is-flipped', state.flashcardFlipped);
+    }
+
+    function prevFlashcard() {
+      const items = getFilteredVocab();
+      if (items.length === 0) return;
+      state.flashcardIndex = (state.flashcardIndex - 1 + items.length) % items.length;
+      state.flashcardFlipped = false;
+      renderFlashcard(items);
+    }
+
+    function nextFlashcard() {
+      const items = getFilteredVocab();
+      if (items.length === 0) return;
+      state.flashcardIndex = (state.flashcardIndex + 1) % items.length;
+      state.flashcardFlipped = false;
+      renderFlashcard(items);
+    }
+
+    function copyStudyNotes() {
+      const items = getFilteredVocab();
+      if (items.length === 0) {
+        showToast('No saved words to copy yet.', 'error');
+        return;
+      }
+      const text = [
+        'SubLings Study Notes',
+        '====================',
+        ...items.map((v) => `• ${v.word} (${v.pronunciation || v.language}) — ${v.meaning} [${v.mastery}]`),
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Copied ${items.length} words as study notes!`);
+    }
+
+    function exportVocabCsv() {
+      const items = getFilteredVocab();
+      if (items.length === 0) {
+        showToast('No saved words to export yet.', 'error');
+        return;
+      }
+      const csvCell = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+      const rows = [
+        ['Word', 'Meaning', 'Pronunciation', 'Language', 'Mastery', 'Notes', 'Date'].join(','),
+        ...items.map((v) => [v.word, v.meaning, v.pronunciation, v.language, v.mastery, v.notes, v.date].map(csvCell).join(',')),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sublings-vocab.csv';
+      a.click();
+      showToast('Downloaded sublings-vocab.csv!');
+    }
+
+    // =========================================================================
+    // 9. SETTINGS, TRANSCRIPT IMPORT, AUTO-SUBTITLES (GEMINI + WEB SPEECH)
+    // =========================================================================
+    function getGeminiApiUrl() {
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.geminiApiKey || ''}`;
+    }
+
+    function updateApiKeyStatusDot() {
+      const dot = document.getElementById('api-key-status-dot');
+      if (!dot) return;
+      dot.className = state.geminiApiKey
+        ? 'w-2.5 h-2.5 rounded-full bg-sageaccent border border-white shadow-sm'
+        : 'w-2.5 h-2.5 rounded-full bg-amber-400 border border-white shadow-sm';
+    }
+
+    function openSettingsModal() {
+      document.getElementById('gemini-api-key-input').value = state.geminiApiKey;
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveGeminiApiKey() {
+      state.geminiApiKey = document.getElementById('gemini-api-key-input').value.trim();
+      localStorage.setItem('sublings_gemini_api_key', state.geminiApiKey);
+      updateApiKeyStatusDot();
+      closeSettingsModal();
+      showToast(state.geminiApiKey ? 'Gemini API key saved!' : 'API key cleared.');
+    }
+
+    function clearGeminiApiKey() {
+      state.geminiApiKey = '';
+      localStorage.removeItem('sublings_gemini_api_key');
+      document.getElementById('gemini-api-key-input').value = '';
+      updateApiKeyStatusDot();
+      showToast('Gemini API key cleared.');
+    }
+
+    function openTranscriptModal() {
+      const modal = document.getElementById('transcript-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTranscriptModal() {
+      const modal = document.getElementById('transcript-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyCustomTranscript() {
+      const raw = document.getElementById('custom-transcript-input').value.trim();
+      if (!raw) {
+        showToast('Please paste a transcript or SRT first.', 'error');
+        return;
+      }
+      const lang = document.getElementById('custom-lang-select').value;
+      state.currentLanguage = lang;
+
+      // Strip SRT/VTT timestamps and index numbers, convert lines into timed cues
+      const lines = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !/^\d+$/.test(l) && !/-->/.test(l) && !/^WEBVTT/i.test(l) && !/^\d{1,2}:\d{2}$/.test(l));
+
+      if (lines.length === 0) {
+        showToast('Could not find any readable subtitle lines.', 'error');
+        return;
+      }
+
+      state.segments = lines.map((text, i) => ({
+        start: i * 4,
+        end: (i + 1) * 4,
+        text,
+        romanization: '',
+        translation: '',
+      }));
+      state.duration = Math.max(4, lines.length * 4);
+      state.activeSegmentIndex = 0;
+      document.getElementById('timeline-scrubber').max = state.duration;
+      document.getElementById('time-duration').textContent = formatTime(state.duration);
+
+      renderTranscript();
+      renderOverlay();
+      closeTranscriptModal();
+      showToast(`Converted ${state.segments.length} clickable ${lang} subtitle lines!`);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function transcribeLocalMediaWithGemini() {
+      if (!state.uploadedFile) {
+        showToast('Please upload a local video or audio file first.', 'error');
+        return;
+      }
+      if (!state.geminiApiKey) {
+        openSettingsModal();
+        showToast('Add your free Gemini API key first, or use "Live Listen & Sub"!', 'error');
+        return;
+      }
+      if (state.uploadedFile.size > 20 * 1024 * 1024) {
+        showToast('File is over 20 MB. Try a shorter clip or use "Live Listen & Sub"!', 'error');
+        return;
+      }
+
+      const lang = document.getElementById('auto-sub-lang').value;
+      const btn = document.getElementById('ai-transcribe-btn');
+      const statusEl = document.getElementById('auto-sub-status');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Transcribing...';
+      statusEl.textContent = `Sending audio to Gemini to transcribe in ${lang}...`;
+
+      try {
+        const base64Data = await fileToBase64(state.uploadedFile);
+        const mimeType = state.uploadedFile.type || 'video/mp4';
+        const prompt = `Transcribe the spoken dialogue in this media file in ${lang}. Return a JSON array of subtitle cues, each with: { "start": number (seconds), "end": number (seconds), "text": string (original ${lang} transcript), "romanization": string (pronunciation/romanization), "translation": string (English translation) }.`;
+
+        const payload = {
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType, data: base64Data } },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  start: { type: 'NUMBER' },
+                  end: { type: 'NUMBER' },
+                  text: { type: 'STRING' },
+                  romanization: { type: 'STRING' },
+                  translation: { type: 'STRING' },
+                },
+              },
+            },
+          },
+        };
+
+        const res = await fetch(getGeminiApiUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        const items = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+        if (!Array.isArray(items) || items.length === 0) throw new Error('No cues returned');
+
+        state.currentLanguage = lang;
+        state.segments = items.map((c, i) => ({
+          start: Number(c.start ?? i * 4),
+          end: Number(c.end ?? (i + 1) * 4),
+          text: c.text || '',
+          romanization: c.romanization || '',
+          translation: c.translation || '',
+        }));
+        state.activeSegmentIndex = 0;
+        statusEl.textContent = `Generated ${state.segments.length} clickable ${lang} subtitle cues!`;
+        renderTranscript();
+        renderOverlay();
+        showToast(`Transcribed ${state.segments.length} subtitle lines in ${lang}!`);
+      } catch (err) {
+        statusEl.textContent = 'AI transcription failed. Check your API key or try "Live Listen & Sub".';
+        showToast('Could not transcribe audio with Gemini.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI Transcribe Audio (Gemini)';
+      }
+    }
+
+    function toggleLiveSpeechCaptioning() {
+      if (state.isListening) {
+        stopLiveSpeechCaptioning();
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Your browser does not support Web Speech API. Try Chrome or Edge!', 'error');
+        return;
+      }
+      const langMap = { Korean: 'ko-KR', French: 'fr-FR', Japanese: 'ja-JP', German: 'de-DE' };
+      const selectedLang = document.getElementById('auto-sub-lang').value;
+      const rec = new SpeechRecognition();
+      rec.lang = langMap[selectedLang] || 'ko-KR';
+      rec.continuous = true;
+      rec.interimResults = false;
+
+      rec.onstart = () => {
+        state.isListening = true;
+        state.currentLanguage = selectedLang;
+        document.getElementById('live-listen-label').textContent = 'Stop Listening';
+        document.getElementById('live-listen-btn').classList.add('bg-pastelpink/40', 'text-roseaccent', 'border-roseaccent');
+        document.getElementById('auto-sub-status').textContent = `Listening in ${selectedLang} (${rec.lang})... play your video now!`;
+        const videoEl = document.getElementById('local-video');
+        if (state.mode === 'local' && videoEl.paused) videoEl.play().catch(() => {});
+      };
+
+      rec.onresult = (event) => {
+        const result = event.results[event.results.length - 1];
+        const transcript = result[0]?.transcript?.trim();
+        if (!transcript) return;
+        const videoEl = document.getElementById('local-video');
+        const t = state.mode === 'local' ? Math.floor(videoEl.currentTime) : state.segments.length * 4;
+        const seg = { start: Math.max(0, t - 3), end: t + 1, text: transcript, romanization: '', translation: '' };
+        state.segments.push(seg);
+        state.activeSegmentIndex = state.segments.length - 1;
+        renderTranscript();
+        renderOverlay();
+      };
+
+      rec.onerror = () => stopLiveSpeechCaptioning();
+      rec.onend = () => {
+        if (state.isListening) {
+          try { rec.start(); } catch (e) {}
+        }
+      };
+
+      state.speechRec = rec;
+      rec.start();
+    }
+
+    function stopLiveSpeechCaptioning() {
+      state.isListening = false;
+      if (state.speechRec) {
+        try { state.speechRec.stop(); } catch (e) {}
+        state.speechRec = null;
+      }
+      const label = document.getElementById('live-listen-label');
+      const btn = document.getElementById('live-listen-btn');
+      if (label) label.textContent = 'Live Listen & Sub';
+      if (btn) btn.classList.remove('bg-pastelpink/40', 'text-roseaccent', 'border-roseaccent');
+    }
+
+    // =========================================================================
+    // 10. TABS, TOAST & ESCAPE HELPERS
+    // =========================================================================
+    function switchRightTab(tab) {
+      const isBreakdown = tab === 'breakdown';
+      document.getElementById('panel-breakdown').classList.toggle('hidden', !isBreakdown);
+      document.getElementById('panel-vault').classList.toggle('hidden', isBreakdown);
+      document.getElementById('tab-btn-breakdown').className = isBreakdown
+        ? 'py-2 rounded-2xl text-xs font-bold transition-all bg-white text-plumaccent shadow-sm'
+        : 'py-2 rounded-2xl text-xs font-bold transition-all text-plumaccent/70 hover:text-plumaccent';
+      document.getElementById('tab-btn-vault').className = !isBreakdown
+        ? 'py-2 rounded-2xl text-xs font-bold transition-all bg-white text-plumaccent shadow-sm'
+        : 'py-2 rounded-2xl text-xs font-bold transition-all text-plumaccent/70 hover:text-plumaccent';
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const cls =
+        type === 'error'
+          ? 'bg-roseaccent text-white border-white'
+          : 'bg-plumaccent text-white border-pastelpurple';
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-bold transition-all duration-300 ${cls}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
